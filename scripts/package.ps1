@@ -49,7 +49,7 @@ if (-not $SkipBuild) {
 
 $built = Join-Path $root "target\release\luxtray.exe"
 if (-not (Test-Path $built)) {
-    throw "missing $built — run cargo build --release first"
+    throw "missing $built - run cargo build --release first"
 }
 
 $portableExe = Join-Path $dist "LuxTray.exe"
