@@ -1,79 +1,66 @@
 # LuxTray
 
-Lightweight Windows tray brightness tool (DDC/CI for external displays, WMI for laptop panels). No Electron; low idle usage.
+**644 KB native Windows tray brightness controller written in pure Rust.** Controls external monitors via **DDC/CI**, internal laptop panels via **WMI**, and dims below 0% with software gamma — with zero Electron or .NET overhead (~2.3 MB private memory).
 
-轻量的 Windows 托盘亮度工具：外接显示器走 DDC/CI，笔记本内屏走 WMI。无 Electron，后台占用很低。
+**644 KB 纯 Rust 编写的轻量 Windows 托盘亮度工具。** 外接显示器走 **DDC/CI**，笔记本内屏走 **WMI**，低于 0% 自动衔接软件压暗；无 Electron 或 .NET 运行时依赖，后台私有内存仅约 2.3 MB。
 
-## 下载
+![LuxTray Light and Dark Flyout](assets/preview.png)
 
-最新版：<https://github.com/Hongz-return/LuxTray/releases/latest>
+## Highlights · 核心特性
 
-- `LuxTray.exe` — 单文件，拷走即可用
-- `LuxTray-<version>-portable.zip` — 压缩包
-- `LuxTray-<version>-setup.exe` — 安装包
+- **Native & Tiny · 原生极轻量**: Single ~644 KB executable (`luxtray.exe`), zero runtime dependencies, flicker-free double-buffered Win32 popup following Windows 11 Light/Dark theme.
+- **Unified Multi-Display Control · 多屏统一调节**: Adjust every monitor together or individually via **DDC/CI** (external displays) and **WMI** (laptop panels).
+- **Sub-Zero Software Dimming · 低于 0% 软件压暗**: Keep sliding past `0%` down to `-50%` to apply smooth gamma dimming when hardware minimum is still too bright at night.
+- **Wake & OSD Sync · 唤醒恢复与硬件同步**: Automatically restores saved brightness after sleep/display wake and syncs with physical monitor OSD changes.
+- **Scriptable CLI · 命令行可脚本化**: Integrate brightness presets into hotkeys, batch scripts, or task schedulers.
 
-Windows 可能提示「未经识别的应用」，选择仍要运行即可（[未做代码签名](SECURITY.md)）。
+## Download · 下载
 
-## 功能
+Latest release: <https://github.com/Hongz-return/LuxTray/releases/latest>
 
-- 左键托盘：打开 / 关闭亮度面板（每台显示器 + 全部）
-- 右键托盘：刷新、开机启动、快捷键、退出
-- `Ctrl + Alt + ↑ / ↓`：所有显示器一起加减亮度
-- 滚轮：在面板上滚动即可调节
-- 睡眠唤醒后自动恢复上次亮度
-- 滑条低于 0：硬件到最暗后再用软件压暗
-- 面板打开后会读取显示器当前亮度（OSD 改过也会跟上）
-- 命令行可脚本化
+- `LuxTray.exe` — Single-file portable binary, copy and run
+- `LuxTray-<version>-portable.zip` — Portable archive
+- `LuxTray-<version>-setup.exe` — Windows installer
 
-## 使用
+> Note: Unsigned binaries may trigger Windows SmartScreen ("More info → Run anyway"). See [SECURITY.md](SECURITY.md).
 
-```powershell
-cargo run --release
-```
+## Usage & Shortcuts · 使用与快捷键
 
-双击运行后会出现在系统托盘（若被隐藏，点任务栏「显示隐藏的图标」）。
+| Action / Shortcut | Effect |
+| --- | --- |
+| Left-click tray icon | Toggle brightness flyout |
+| Right-click tray icon | Rescan displays, autostart, hotkeys, exit |
+| Scroll wheel on flyout | Fine-tune all monitors |
+| `Ctrl + Alt + ↑ / ↓` | Increase / decrease all displays by 5% |
 
-开机启动只走 **当前用户 Run 注册表**（`HKCU\...\Run\LuxTray`）。安装程序与托盘菜单共用这一处，避免登录启动两次。
+- **Autostart (开机启动)**: Uses `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\LuxTray` only, shared between installer and tray menu.
+- **Config & Logs (配置与日志)**: `%APPDATA%\LuxTray\config.json` (atomic writes; corrupted JSON is backed up as `config.json.bak.<ts>`). Panics write `%APPDATA%\LuxTray\panic.log`.
+- **External Monitors**: Enable **DDC/CI** in your monitor's OSD menu (some HDMI hubs/KVM switches block DDC/CI).
 
-配置文件：`%APPDATA%\LuxTray\config.json`（损坏时会备份为 `config.json.bak.<时间戳>`，不会直接覆盖）。异常退出会写入 `%APPDATA%\LuxTray\panic.log` 并弹出提示。
-
-## 打包发布
-
-版本号以 `Cargo.toml` 为准。
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1
-```
-
-产物在 `dist\`：
-
-- `LuxTray.exe` — 单文件便携版
-- `LuxTray-<version>-portable.zip`
-- `LuxTray-<version>-setup.exe`（需本机已装 [Inno Setup 6](https://jrsoftware.org/isinfo.php)）
-
-外接屏请在显示器 OSD 里打开 **DDC/CI**。部分 HDMI/扩展坞/KVM 会拦截该协议。
-
-## 命令行
+## CLI · 命令行
 
 ```text
-luxtray                  启动托盘（已在运行则唤出面板）
-luxtray list             列出显示器
-luxtray set 50           全部设为 50%
-luxtray set 70 --monitor 1
-luxtray offset -10
+luxtray                     Start tray app (or open flyout if running)
+luxtray list                List detected monitors and current levels
+luxtray set 50              Set all displays to 50%
+luxtray set 70 --monitor 1  Set display #1 to 70%
+luxtray offset -10          Decrease all displays by 10%
 luxtray offset 5 --monitor 2
 ```
 
-## 快捷键 / 菜单
+## Build & Package · 本地构建与打包
 
-| 操作 | 说明 |
-| --- | --- |
-| 左键托盘 | 打开 / 关闭亮度面板 |
-| 右键托盘 | 菜单 |
-| Ctrl+Alt+↑ | 全部 +5% |
-| Ctrl+Alt+↓ | 全部 -5% |
+Requires Rust `1.85+` (MSRV).
 
-## 文档
+```powershell
+cargo test
+cargo build --release
+powershell -ExecutionPolicy Bypass -File .\scripts\package.ps1
+```
+
+Outputs in `dist\`: `LuxTray.exe`, `LuxTray-<version>-portable.zip`, and `LuxTray-<version>-setup.exe` (with [Inno Setup 6](https://jrsoftware.org/isinfo.php)).
+
+## Docs · 文档
 
 - [CHANGELOG](CHANGELOG.md)
 - [CONTRIBUTING](CONTRIBUTING.md)

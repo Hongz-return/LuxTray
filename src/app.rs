@@ -52,6 +52,7 @@ pub struct App {
     pub monitors: Vec<Monitor>,
     pub config: Config,
     pub drag_row: Option<usize>,
+    pub hover_row: Option<usize>,
     tray: Option<TrayIcon>,
     icon: windows::Win32::UI::WindowsAndMessaging::HICON,
     pending: HashMap<String, i16>,
@@ -247,7 +248,7 @@ impl App {
             });
         flyout::show_near(self.flyout, rc, self.monitors.len().max(1) + 1);
         softdim::raise_flyout(self.flyout);
-        self.clickaway_arm = Some(Instant::now() + Duration::from_millis(2000));
+        self.clickaway_arm = Some(Instant::now() + Duration::from_millis(250));
         unsafe {
             let _ = SetTimer(Some(self.hwnd), TIMER_CLICKAWAY, 50, None);
             let _ = SetTimer(Some(self.hwnd), TIMER_POLL, 2000, None);
@@ -392,6 +393,7 @@ pub fn run() -> Result<()> {
         monitors,
         config,
         drag_row: None,
+        hover_row: None,
         tray: Some(tray),
         icon: icon_handle,
         pending: HashMap::new(),
